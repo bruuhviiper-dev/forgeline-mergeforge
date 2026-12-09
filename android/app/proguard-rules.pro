@@ -1,6 +1,8 @@
 # Flutter
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
+# Flutter Play Core stubs (deferred components not used — suppress R8 warnings)
+-dontwarn com.google.android.play.core.**
 
 # Syncfusion PDF
 -keep class com.syncfusion.** { *; }

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/common/app_state.dart';
@@ -12,6 +13,17 @@ import '../screens/reorder/reorder_screen.dart';
 import '../screens/remove/remove_screen.dart';
 import '../screens/result/result_screen.dart';
 import '../shared/main_shell.dart';
+
+class _ResultFallback extends StatelessWidget {
+  const _ResultFallback();
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Done')),
+      body: const Center(child: Text('No result available.')),
+    );
+  }
+}
 
 final appRouter = GoRouter(
   initialLocation: '/home',
@@ -50,7 +62,11 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/result',
-      builder: (_, state) => ResultScreen(result: state.extra! as RecentFile),
+      builder: (_, state) {
+        final extra = state.extra;
+        if (extra is! RecentFile) return const _ResultFallback();
+        return ResultScreen(result: extra);
+      },
     ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),
