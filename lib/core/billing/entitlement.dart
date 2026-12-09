@@ -7,7 +7,12 @@ class EntitlementFree extends Entitlement {
 }
 
 class EntitlementPro extends Entitlement {
-  final String source; // 'subscription' | 'lifetime' | 'restored'
-  final DateTime? expiresAt;
-  const EntitlementPro({required this.source, this.expiresAt});
+  final String source; // 'subscription' | 'lifetime' | 'restored' | 'cached'
+  final DateTime verifiedAt;
+  const EntitlementPro({required this.source, required this.verifiedAt});
+
+  static const int cacheDays = 7;
+
+  bool get isCacheValid =>
+      DateTime.now().difference(verifiedAt).inDays < cacheDays;
 }

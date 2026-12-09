@@ -6,16 +6,28 @@ import 'package:open_file/open_file.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/recent_file.dart';
+import '../../services/rate_service.dart';
 
-class ResultScreen extends StatelessWidget {
+class ResultScreen extends StatefulWidget {
   final RecentFile result;
 
   const ResultScreen({super.key, required this.result});
 
   @override
+  State<ResultScreen> createState() => _ResultScreenState();
+}
+
+class _ResultScreenState extends State<ResultScreen> {
+  @override
+  void initState() {
+    super.initState();
+    RateService.registerPositiveAction();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final file = File(result.path);
+    final file   = File(widget.result.path);
     final exists = file.existsSync();
 
     return Scaffold(
@@ -42,18 +54,20 @@ class ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Text(
-              _operationLabel(result.operation),
+              _operationLabel(widget.result.operation),
               style: theme.textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(result.name,
+            Text(widget.result.name,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 4),
             Text(
-              '${result.pageCount} page${result.pageCount == 1 ? '' : 's'}  ·  ${result.sizeLabel}',
+              '${widget.result.pageCount} '
+              'page${widget.result.pageCount == 1 ? '' : 's'}'
+              '  ·  ${widget.result.sizeLabel}',
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: AppColors.textSecondary),
             ),
@@ -62,7 +76,8 @@ class ResultScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: () => _share(result.path, result.name),
+                  onPressed: () => _share(
+                      widget.result.path, widget.result.name),
                   icon: const Icon(LucideIcons.share2),
                   label: const Text('Share PDF'),
                 ),
@@ -71,7 +86,7 @@ class ResultScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () => OpenFile.open(result.path),
+                  onPressed: () => OpenFile.open(widget.result.path),
                   icon: const Icon(LucideIcons.fileText),
                   label: const Text('Open PDF'),
                 ),

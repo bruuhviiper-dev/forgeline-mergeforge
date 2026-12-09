@@ -4,20 +4,27 @@ import 'package:provider/provider.dart';
 import '../../core/billing/purchase_service.dart';
 import '../../core/theme/app_colors.dart';
 
-class PaywallScreen extends StatelessWidget {
+class PaywallScreen extends StatefulWidget {
   const PaywallScreen({super.key});
 
+  @override
+  State<PaywallScreen> createState() => _PaywallScreenState();
+}
+
+class _PaywallScreenState extends State<PaywallScreen> {
+  bool _pickLifetime = false;
+
   static const _features = [
-    'Unlimited PDF merges per day',
-    'Merge unlimited files at once',
-    'Batch split & reorder operations',
-    'No watermarks on exported PDFs',
-    'Priority file processing',
+    (LucideIcons.infinity,  'Unlimited PDF merges per day'),
+    (LucideIcons.files,     'Merge unlimited files at once'),
+    (LucideIcons.scissors,  'Unlimited split & extract'),
+    (LucideIcons.layoutList,'Reorder & remove pages freely'),
+    (LucideIcons.shieldOff, 'No ads, ever'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final svc = context.watch<PurchaseService>();
+    final svc   = context.watch<PurchaseService>();
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -26,76 +33,226 @@ class PaywallScreen extends StatelessWidget {
           icon: const Icon(LucideIcons.x),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text('Upgrade to Pro'),
+        title: const Text('MergeForge Pro'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
         children: [
-          Container(
-            width: 80, height: 80,
-            margin: const EdgeInsets.only(bottom: 20),
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha:0.12),
-              borderRadius: BorderRadius.circular(22),
+          // Hero
+          Center(
+            child: Container(
+              width: 80, height: 80,
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Icon(LucideIcons.crown, size: 40,
+                  color: AppColors.accent),
             ),
-            child: const Icon(LucideIcons.crown, size: 40, color: AppColors.accent),
           ),
-          Text('MergeForge Pro',
-            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Text('Go Pro', textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
-          Text('Everything you need to manage PDFs professionally',
-            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
-          const SizedBox(height: 28),
+          Text('Unlimited PDF operations, forever.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(height: 24),
+
+          // Feature list
           ..._features.map((f) => Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Row(
               children: [
                 Container(
-                  width: 28, height: 28,
+                  width: 32, height: 32,
                   decoration: BoxDecoration(
-                    color: AppColors.accent, shape: BoxShape.circle),
-                  child: const Icon(LucideIcons.check, size: 16, color: Colors.white),
+                    color: AppColors.accent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(f.$1, size: 16, color: AppColors.accent),
                 ),
                 const SizedBox(width: 14),
-                Expanded(child: Text(f, style: theme.textTheme.bodyMedium)),
+                Expanded(
+                    child: Text(f.$2,
+                        style: theme.textTheme.bodyMedium)),
               ],
             ),
           )),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
+
+          // Plan selector or loading
           if (svc.loading)
-            const Center(child: CircularProgressIndicator())
-          else if (svc.proPlan != null) ...[
-            FilledButton(
-              onPressed: svc.buyPro,
-              child: Text('Start 7-Day Free Trial\n${svc.proPlan!.price}/year after trial',
-                textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: 12),
-            if (svc.lifetimePlan != null)
-              OutlinedButton(
-                onPressed: svc.buyLifetime,
-                child: Text('Buy Lifetime — ${svc.lifetimePlan!.price}'),
+            const Center(
+                child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ))
+          else if (svc.proPlan == null && svc.lifetimePlan == null)
+            _OfflineMessage()
+          else ...[
+            if (svc.proPlan != null)
+              _PlanTile(
+                selected: !_pickLifetime,
+                badge: '7-DAY FREE TRIAL',
+                title: 'Annual',
+                price: svc.proPlan!.price,
+                sub: 'per year, billed annually',
+                onTap: () => setState(() => _pickLifetime = false),
               ),
-          ] else ...[
-            const Text(
-              'Connect to the internet to view pricing.\nAll free features work offline.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+            if (svc.lifetimePlan != null) ...[
+              const SizedBox(height: 10),
+              _PlanTile(
+                selected: _pickLifetime,
+                badge: 'ONE-TIME',
+                title: 'Lifetime',
+                price: svc.lifetimePlan!.price,
+                sub: 'pay once, own forever',
+                onTap: () => setState(() => _pickLifetime = true),
+              ),
+            ],
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => _pickLifetime
+                    ? svc.buyLifetime()
+                    : svc.buyPro(),
+                child: Text(_pickLifetime
+                    ? 'Buy Lifetime — ${svc.lifetimePlan!.price}'
+                    : 'Start Free Trial'),
+              ),
             ),
+            if (svc.purchaseError != null) ...[
+              const SizedBox(height: 8),
+              Text(svc.purchaseError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.error)),
+            ],
           ],
-          const SizedBox(height: 20),
+
+          const SizedBox(height: 16),
           Center(
             child: TextButton(
-              onPressed: () => context.read<PurchaseService>()
-                  .restore(context.read()),
+              onPressed: () =>
+                  context.read<PurchaseService>().restore(context.read()),
               child: const Text('Restore Purchases'),
             ),
           ),
           const SizedBox(height: 8),
           const Text(
-            'Subscriptions renew automatically. Cancel anytime in Google Play.',
+            'Subscriptions renew automatically.\nCancel anytime in Google Play.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanTile extends StatelessWidget {
+  final bool selected;
+  final String badge, title, price, sub;
+  final VoidCallback onTap;
+
+  const _PlanTile({
+    required this.selected, required this.badge, required this.title,
+    required this.price, required this.sub, required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppColors.accent : AppColors.divider,
+            width: selected ? 2 : 1,
+          ),
+          color: selected
+              ? AppColors.accent.withValues(alpha: 0.06)
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 22, height: 22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: selected ? AppColors.accent : AppColors.divider,
+                    width: 2),
+                color: selected ? AppColors.accent : Colors.transparent,
+              ),
+              child: selected
+                  ? const Icon(LucideIcons.check, size: 12, color: Colors.white)
+                  : null,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(title,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(badge,
+                            style: const TextStyle(
+                                fontSize: 9, fontWeight: FontWeight.w700,
+                                color: Colors.white, letterSpacing: 0.4)),
+                      ),
+                    ],
+                  ),
+                  Text(sub,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+            Text(price,
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 16)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OfflineMessage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      ),
+      child: const Column(
+        children: [
+          Icon(LucideIcons.wifiOff, size: 32, color: AppColors.textSecondary),
+          SizedBox(height: 10),
+          Text(
+            'Connect to the internet to view pricing.\nAll free features work offline.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textSecondary),
           ),
         ],
       ),
