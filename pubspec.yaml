@@ -37,6 +37,7 @@ dependencies:
   # PDF operations
   pdf: ^3.11.1
   printing: ^5.13.1
+  syncfusion_flutter_pdf: ^28.1.33
 
   # File handling
   file_picker: ^8.3.7
