@@ -188,7 +188,10 @@ class _PageGrid extends StatelessWidget {
             itemCount: pageCount,
             itemBuilder: (_, i) {
               final isMarked = toRemove.contains(i);
-              return GestureDetector(
+              return Semantics(
+                label: 'Page ${i + 1}${isMarked ? ", marked for deletion" : ""}',
+                button: true,
+                child: GestureDetector(
                 onTap: () => onToggle(i),
                 child: Stack(
                   children: [
@@ -241,6 +244,7 @@ class _PageGrid extends StatelessWidget {
                         ),
                       ),
                   ],
+                ),
                 ),
               );
             },

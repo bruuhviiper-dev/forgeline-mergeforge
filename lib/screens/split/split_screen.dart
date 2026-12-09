@@ -184,7 +184,10 @@ class _PageGrid extends StatelessWidget {
             itemCount: pageCount,
             itemBuilder: (_, i) {
               final isSelected = selected.contains(i);
-              return GestureDetector(
+              return Semantics(
+                label: 'Page ${i + 1}${isSelected ? ", selected" : ""}',
+                button: true,
+                child: GestureDetector(
                 onTap: () => onToggle(i),
                 child: Stack(
                   children: [
@@ -233,6 +236,7 @@ class _PageGrid extends StatelessWidget {
                         ),
                       ),
                   ],
+                ),
                 ),
               );
             },

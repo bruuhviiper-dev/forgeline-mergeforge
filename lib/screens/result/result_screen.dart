@@ -33,6 +33,7 @@ class _ResultScreenState extends State<ResultScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: 'Back to home',
           icon: const Icon(LucideIcons.x),
           onPressed: () => context.go('/home'),
         ),

@@ -136,6 +136,7 @@ class _MergeScreenState extends State<MergeScreen> {
       ),
       floatingActionButton: _files.isNotEmpty
           ? FloatingActionButton(
+              tooltip: 'Add more PDF files',
               onPressed: _pickFiles,
               child: const Icon(LucideIcons.plus),
             )
@@ -237,6 +238,7 @@ class _FileList extends StatelessWidget {
                 style: const TextStyle(fontSize: 12,
                     color: AppColors.textSecondary)),
             trailing: IconButton(
+              tooltip: 'Remove ${f.name}',
               icon: const Icon(LucideIcons.x, size: 18),
               onPressed: () => onRemove(i),
             ),
