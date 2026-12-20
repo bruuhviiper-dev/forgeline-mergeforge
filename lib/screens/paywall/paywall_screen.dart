@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../core/billing/purchase_service.dart';
@@ -13,6 +14,8 @@ class PaywallScreen extends StatefulWidget {
 
 class _PaywallScreenState extends State<PaywallScreen> {
   bool _pickLifetime = false;
+  bool _purchasing = false;
+  bool _restoring = false;
 
   static const _features = [
     (LucideIcons.infinity,  'Unlimited PDF merges per day'),
@@ -26,6 +29,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Widget build(BuildContext context) {
     final svc   = context.watch<PurchaseService>();
     final theme = Theme.of(context);
+
+    final annualPlan   = svc.products.where((p) => p.id.endsWith('_annual')).firstOrNull;
+    final lifetimePlan = svc.products.where((p) => p.id.contains('lifetime')).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -46,8 +52,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 color: AppColors.accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(22),
               ),
-              child: const Icon(LucideIcons.crown, size: 40,
-                  color: AppColors.accent),
+              child: const Icon(LucideIcons.crown, size: 40, color: AppColors.accent),
             ),
           ),
           const SizedBox(height: 16),
@@ -75,40 +80,32 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   child: Icon(f.$1, size: 16, color: AppColors.accent),
                 ),
                 const SizedBox(width: 14),
-                Expanded(
-                    child: Text(f.$2,
-                        style: theme.textTheme.bodyMedium)),
+                Expanded(child: Text(f.$2, style: theme.textTheme.bodyMedium)),
               ],
             ),
           )),
           const SizedBox(height: 24),
 
-          // Plan selector or loading
-          if (svc.loading)
-            const Center(
-                child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(),
-            ))
-          else if (svc.proPlan == null && svc.lifetimePlan == null)
+          // Plan selector
+          if (svc.products.isEmpty)
             _OfflineMessage()
           else ...[
-            if (svc.proPlan != null)
+            if (annualPlan != null)
               _PlanTile(
                 selected: !_pickLifetime,
                 badge: '7-DAY FREE TRIAL',
                 title: 'Annual',
-                price: svc.proPlan!.price,
+                price: annualPlan.price,
                 sub: 'per year, billed annually',
                 onTap: () => setState(() => _pickLifetime = false),
               ),
-            if (svc.lifetimePlan != null) ...[
+            if (lifetimePlan != null) ...[
               const SizedBox(height: 10),
               _PlanTile(
                 selected: _pickLifetime,
                 badge: 'ONE-TIME',
                 title: 'Lifetime',
-                price: svc.lifetimePlan!.price,
+                price: lifetimePlan.price,
                 sub: 'pay once, own forever',
                 onTap: () => setState(() => _pickLifetime = true),
               ),
@@ -117,29 +114,29 @@ class _PaywallScreenState extends State<PaywallScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () => _pickLifetime
-                    ? svc.buyLifetime()
-                    : svc.buyPro(),
-                child: Text(_pickLifetime
-                    ? 'Buy Lifetime — ${svc.lifetimePlan!.price}'
-                    : 'Start Free Trial'),
+                onPressed: _purchasing ? null : () {
+                  final product = _pickLifetime ? lifetimePlan : annualPlan;
+                  if (product != null) _purchase(svc, product);
+                },
+                child: _purchasing
+                    ? const SizedBox(
+                        width: 20, height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text(_pickLifetime
+                        ? 'Buy Lifetime — ${lifetimePlan?.price ?? ""}'
+                        : 'Start Free Trial'),
               ),
             ),
-            if (svc.purchaseError != null) ...[
-              const SizedBox(height: 8),
-              Text(svc.purchaseError!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.error)),
-            ],
           ],
 
           const SizedBox(height: 16),
           Center(
             child: TextButton(
-              onPressed: () =>
-                  context.read<PurchaseService>().restore(context.read()),
-              child: const Text('Restore Purchases'),
+              onPressed: _restoring ? null : () => _restore(svc),
+              child: _restoring
+                  ? const SizedBox(width: 16, height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Restore Purchases'),
             ),
           ),
           const SizedBox(height: 8),
@@ -151,6 +148,38 @@ class _PaywallScreenState extends State<PaywallScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _purchase(PurchaseService svc, ProductDetails product) async {
+    setState(() => _purchasing = true);
+    try {
+      await svc.purchase(product);
+      if (mounted && svc.isPro) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Purchase failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _purchasing = false);
+    }
+  }
+
+  Future<void> _restore(PurchaseService svc) async {
+    setState(() => _restoring = true);
+    await svc.restore();
+    if (!mounted) return;
+    setState(() => _restoring = false);
+    if (svc.isPro) {
+      if (mounted) Navigator.of(context).pop();
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No active subscription found.')),
+        );
+      }
+    }
   }
 }
 

@@ -31,9 +31,8 @@ class _MergeForgeAppState extends State<MergeForgeApp> {
   @override
   void initState() {
     super.initState();
-    final appState = context.read<AppState>();
     final purchaseSvc = context.read<PurchaseService>();
-    purchaseSvc.init(appState);
+    purchaseSvc.init();
   }
 
   @override
