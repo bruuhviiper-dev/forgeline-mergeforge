@@ -1,8 +1,8 @@
 name: mergeforge
-description: "MergeForge — PDF Merger, Splitter & Page Organizer"
+description: "MergeForge â€” PDF Merger, Splitter & Page Organizer"
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.0.1+3
 
 environment:
   sdk: ^3.12.1
